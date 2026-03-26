@@ -1,0 +1,16 @@
+models:
+  generator:
+    id: qwen3-omni-xx
+    provider: local
+    checkpoint: qwen3-omni-xx
+    revision: v0
+  embedder:
+    id: qwen3-vl-embed-xx
+    provider: local
+    checkpoint: qwen3-vl-embed-xx
+    revision: v0
+  reranker:
+    id: qwen3-vl-rerank-xx
+    provider: local
+    checkpoint: qwen3-vl-rerank-xx
+    revision: v0

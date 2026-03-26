@@ -1,0 +1,40 @@
+services:
+  api:
+    image: ghcr.io/owner/repo/omni-rag-backend:${OMNI_IMAGE_TAG:-latest}
+    container_name: omni-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      OMNI_ENV: staging
+      OMNI_DEBUG: "false"
+      OMNI_QDRANT_URL: http://qdrant:6333
+      OMNI_QDRANT_COLLECTION: omni_rag_chunks
+      OMNI_EMBED_DIM: "256"
+      OMNI_GENERATOR_RUNTIME: openai-compatible
+      OMNI_GENERATOR_ENDPOINT: ${OMNI_GENERATOR_ENDPOINT}
+      OMNI_GENERATOR_API_KEY: ${OMNI_GENERATOR_API_KEY}
+      OMNI_GENERATOR_MODEL: ${OMNI_GENERATOR_MODEL}
+      OMNI_RERANKER_RUNTIME: openai-compatible
+      OMNI_RERANKER_ENDPOINT: ${OMNI_RERANKER_ENDPOINT}
+      OMNI_RERANKER_API_KEY: ${OMNI_RERANKER_API_KEY}
+      OMNI_RERANKER_MODEL: ${OMNI_RERANKER_MODEL}
+      OMNI_API_AUTH_REQUIRED: "true"
+      OMNI_API_AUTH_KEY: ${OMNI_API_AUTH_KEY}
+      OMNI_SECRETS_FILE: ${OMNI_SECRETS_FILE}
+      OMNI_METRICS_ENABLED: "true"
+      OMNI_STRUCTURED_LOGS_ENABLED: "true"
+    depends_on:
+      - qdrant
+
+  qdrant:
+    image: qdrant/qdrant:v1.13.2
+    container_name: omni-qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+
+volumes:
+  qdrant_storage:

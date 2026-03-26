@@ -1,0 +1,13 @@
+.git
+.github
+.pytest_cache
+.venv
+.venv310
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.log
+.env
+reports
+observability

@@ -1,0 +1,79 @@
+{
+  "title": "Omni-RAG Gate D Dashboard",
+  "uid": "omni-gate-d",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "refresh": "30s",
+  "timezone": "browser",
+  "tags": ["omni-rag", "gate-d"],
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Query Throughput (req/s)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(omni_query_requests_total{route=\"/query\"}[5m]))",
+          "legendFormat": "throughput"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Error Rate (5xx)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(omni_query_requests_total{route=\"/query\",status_code=~\"5..\"}[5m])) / clamp_min(sum(rate(omni_query_requests_total{route=\"/query\"}[5m])), 0.001)",
+          "legendFormat": "5xx rate"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Average Latency (ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(omni_query_latency_ms_sum[5m])) / clamp_min(sum(rate(omni_query_latency_ms_count[5m])), 0.001)",
+          "legendFormat": "avg latency"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Cache Hit Rate",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(omni_query_cache_hits_total[10m])) / clamp_min(sum(rate(omni_query_requests_total{route=\"/query\"}[10m])), 0.001)",
+          "legendFormat": "cache hit rate"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Claim Verification Stage Latency (ms, sum)",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 16 },
+      "targets": [
+        {
+          "expr": "sum(rate(omni_query_stage_latency_ms_sum{stage=\"claim_verification\"}[5m]))",
+          "legendFormat": "claim verification"
+        },
+        {
+          "expr": "sum(rate(omni_query_stage_latency_ms_sum{stage=\"generation\"}[5m]))",
+          "legendFormat": "generation"
+        },
+        {
+          "expr": "sum(rate(omni_query_stage_latency_ms_sum{stage=\"rerank\"}[5m]))",
+          "legendFormat": "rerank"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+groups:
+  - name: omni-rag-service
+    interval: 30s
+    rules:
+      - alert: OmniQueryErrorRateHigh
+        expr: |
+          (
+            sum(rate(omni_query_requests_total{route="/query",status_code=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(omni_query_requests_total{route="/query"}[5m])), 0.001)
+          ) > 0.02
+        for: 10m
+        labels:
+          severity: warning
+          service: omni-rag
+        annotations:
+          summary: "Omni-RAG query 5xx error rate is above 2%"
+          description: "5xx rate over the last 5 minutes exceeded threshold for 10 minutes."
+
+      - alert: OmniQueryLatencyP95High
+        expr: |
+          (
+            sum(rate(omni_query_latency_ms_sum{service="omni-rag-backend"}[5m]))
+            /
+            clamp_min(sum(rate(omni_query_latency_ms_count{service="omni-rag-backend"}[5m])), 0.001)
+          ) > 1500
+        for: 10m
+        labels:
+          severity: warning
+          service: omni-rag
+        annotations:
+          summary: "Omni-RAG average query latency is above 1.5s"
+          description: "Average latency over the last 5 minutes is above 1500ms."
+
+      - alert: OmniQueryCacheHitRateLow
+        expr: |
+          (
+            sum(rate(omni_query_cache_hits_total{service="omni-rag-backend"}[10m]))
+            /
+            clamp_min(sum(rate(omni_query_requests_total{route="/query"}[10m])), 0.001)
+          ) < 0.10
+        for: 15m
+        labels:
+          severity: info
+          service: omni-rag
+        annotations:
+          summary: "Omni-RAG cache hit rate dropped below 10%"
+          description: "Cache effectiveness is lower than expected for sustained traffic."

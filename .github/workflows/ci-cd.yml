@@ -1,0 +1,143 @@
+name: CI-CD
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Run release benchmark (Gate D input)
+        run: |
+          python scripts/run_release_benchmark.py \
+            --cases data/sample/release_benchmark_cases.jsonl \
+            --runs-per-case 3 \
+            --out-json reports/ci_release_benchmark_report.json \
+            --out-md reports/ci_release_benchmark_summary.md
+
+      - name: Validate Gate D thresholds
+        run: |
+          python scripts/check_gate_d.py \
+            --report reports/ci_release_benchmark_report.json \
+            --max-p95-ms 12000 \
+            --max-error-rate 0.01 \
+            --max-median-cost 0.02
+
+      - name: Upload benchmark artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-release-benchmark
+          path: |
+            reports/ci_release_benchmark_report.json
+            reports/ci_release_benchmark_summary.md
+
+  build-image:
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set image name
+        run: |
+          echo "IMAGE_NAME=ghcr.io/${{ github.repository }}/omni-rag-backend" >> $GITHUB_ENV
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+            ${{ env.IMAGE_NAME }}:latest
+
+  deploy-staging:
+    runs-on: ubuntu-latest
+    needs: build-image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    env:
+      STAGING_HOST: ${{ secrets.STAGING_HOST }}
+      STAGING_USER: ${{ secrets.STAGING_USER }}
+      STAGING_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+      STAGING_APP_DIR: ${{ secrets.STAGING_APP_DIR }}
+      OMNI_GENERATOR_ENDPOINT: ${{ secrets.OMNI_GENERATOR_ENDPOINT }}
+      OMNI_GENERATOR_API_KEY: ${{ secrets.OMNI_GENERATOR_API_KEY }}
+      OMNI_GENERATOR_MODEL: ${{ secrets.OMNI_GENERATOR_MODEL }}
+      OMNI_RERANKER_ENDPOINT: ${{ secrets.OMNI_RERANKER_ENDPOINT }}
+      OMNI_RERANKER_API_KEY: ${{ secrets.OMNI_RERANKER_API_KEY }}
+      OMNI_RERANKER_MODEL: ${{ secrets.OMNI_RERANKER_MODEL }}
+      OMNI_API_AUTH_KEY: ${{ secrets.OMNI_API_AUTH_KEY }}
+      OMNI_SECRETS_FILE: ${{ secrets.OMNI_SECRETS_FILE }}
+    steps:
+      - name: Deploy to staging over SSH
+        if: ${{ env.STAGING_HOST != '' && env.STAGING_USER != '' && env.STAGING_SSH_KEY != '' }}
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ env.STAGING_HOST }}
+          username: ${{ env.STAGING_USER }}
+          key: ${{ env.STAGING_SSH_KEY }}
+          script_stop: true
+          envs: GITHUB_SHA,STAGING_APP_DIR,OMNI_GENERATOR_ENDPOINT,OMNI_GENERATOR_API_KEY,OMNI_GENERATOR_MODEL,OMNI_RERANKER_ENDPOINT,OMNI_RERANKER_API_KEY,OMNI_RERANKER_MODEL,OMNI_API_AUTH_KEY,OMNI_SECRETS_FILE
+          script: |
+            set -e
+            APP_DIR="${STAGING_APP_DIR:-/opt/omni-reason}"
+            cd "$APP_DIR"
+            export OMNI_IMAGE_TAG="$GITHUB_SHA"
+            export OMNI_GENERATOR_ENDPOINT="$OMNI_GENERATOR_ENDPOINT"
+            export OMNI_GENERATOR_API_KEY="$OMNI_GENERATOR_API_KEY"
+            export OMNI_GENERATOR_MODEL="$OMNI_GENERATOR_MODEL"
+            export OMNI_RERANKER_ENDPOINT="$OMNI_RERANKER_ENDPOINT"
+            export OMNI_RERANKER_API_KEY="$OMNI_RERANKER_API_KEY"
+            export OMNI_RERANKER_MODEL="$OMNI_RERANKER_MODEL"
+            export OMNI_API_AUTH_KEY="$OMNI_API_AUTH_KEY"
+            export OMNI_SECRETS_FILE="$OMNI_SECRETS_FILE"
+            docker compose -f deploy/staging/docker-compose.staging.yml pull api
+            docker compose -f deploy/staging/docker-compose.staging.yml up -d api
+            docker compose -f deploy/staging/docker-compose.staging.yml ps
+            curl -fsS http://127.0.0.1:8000/health > /dev/null
+            curl -fsS -H "x-api-key: $OMNI_API_AUTH_KEY" http://127.0.0.1:8000/metrics > /dev/null
+            STATUS=$(curl -sS -o /tmp/omni_query_resp.json -w "%{http_code}" \
+              -H "x-api-key: $OMNI_API_AUTH_KEY" \
+              -H "Content-Type: application/json" \
+              -d '{"question":"What causes evaporation?","evidence":[{"id":"E1","text":"Evaporation happens when molecules gain energy.","source":"ScienceQA","score":0.9}]}' \
+              http://127.0.0.1:8000/query)
+            if [ "$STATUS" != "200" ]; then
+              cat /tmp/omni_query_resp.json
+              exit 1
+            fi
+
+      - name: Skip staging deploy when secrets are missing
+        if: ${{ env.STAGING_HOST == '' || env.STAGING_USER == '' || env.STAGING_SSH_KEY == '' }}
+        run: echo "Staging deploy skipped: configure STAGING_HOST, STAGING_USER, and STAGING_SSH_KEY secrets."

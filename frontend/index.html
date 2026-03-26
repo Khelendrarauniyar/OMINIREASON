@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniReason Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient"></div>
+  <main class="layout">
+    <section class="hero card">
+      <p class="eyebrow">Omni-RAG Frontend</p>
+      <h1>OmniReason Mission Console</h1>
+      <p class="subtitle">Query your evidence pipeline, inspect claim checks, and watch trace telemetry in one place.</p>
+    </section>
+
+    <section class="query card">
+      <div class="row two">
+        <label>
+          API Base URL
+          <input id="baseUrl" value="http://127.0.0.1:8000" />
+        </label>
+        <label>
+          API Key
+          <input id="apiKey" placeholder="x-api-key" />
+        </label>
+      </div>
+
+      <label>
+        Question
+        <textarea id="question" rows="3" placeholder="Ask a grounded question..."></textarea>
+      </label>
+
+      <label>
+        Evidence JSON (array)
+        <textarea id="evidence" rows="8" spellcheck="false">[
+  {
+    "id": "E1",
+    "text": "Evaporation happens when molecules at a liquid surface gain enough energy to escape into vapor.",
+    "source": "ScienceQA",
+    "score": 0.91
+  },
+  {
+    "id": "E2",
+    "text": "Wind can accelerate evaporation by removing humid air at the interface.",
+    "source": "ScienceQA",
+    "score": 0.86
+  }
+]</textarea>
+      </label>
+
+      <div class="upload-wrap">
+        <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Drop evidence files here">
+          Drop .txt, .md, .json, or .jsonl files here
+        </div>
+        <div class="row two compact">
+          <label>
+            Add Evidence Files
+            <input id="fileInput" type="file" multiple accept=".txt,.md,.json,.jsonl,text/plain,application/json" />
+          </label>
+          <button id="appendFilesBtn" type="button" class="ghost align-end">Append Files To Evidence</button>
+        </div>
+        <div class="actions compact-actions">
+          <button id="sampleBtn" type="button" class="ghost">Load Sample Dataset</button>
+        </div>
+      </div>
+
+      <div class="row options">
+        <label class="mini">
+          <input id="includeReasoning" type="checkbox" checked /> Include Reasoning
+        </label>
+        <label class="mini">
+          top_k
+          <input id="topK" type="number" value="12" min="1" max="50" />
+        </label>
+        <label class="mini">
+          rerank_k
+          <input id="rerankK" type="number" value="5" min="1" max="20" />
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="runBtn">Run Query</button>
+        <button id="resetBtn" class="ghost">Reset</button>
+        <span id="status">Ready.</span>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card panel" id="answerPanel">
+        <h2>Answer</h2>
+        <pre id="answerText">No response yet.</pre>
+        <div id="citationChips" class="chips"></div>
+      </article>
+
+      <article class="card panel" id="verificationPanel">
+        <h2>Verification</h2>
+        <div class="verification-head">
+          <span id="verdictBadge" class="badge">VERDICT: N/A</span>
+          <div class="confidence-wrap">
+            <div class="confidence-label">Confidence</div>
+            <div class="confidence-track"><div id="confidenceFill" class="confidence-fill"></div></div>
+          </div>
+        </div>
+        <div id="verificationText">No verification yet.</div>
+      </article>
+
+      <article class="card panel" id="evidencePanel">
+        <h2>Evidence</h2>
+        <div id="evidenceList">No evidence returned yet.</div>
+      </article>
+
+      <article class="card panel" id="tracePanel">
+        <h2>Trace</h2>
+        <div id="traceTimeline" class="timeline">No timing breakdown yet.</div>
+        <pre id="traceText">No trace yet.</pre>
+      </article>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{"predicted_status": "supported", "predicted_confidence": 0.95, "gold_status": "supported"}
+{"predicted_status": "supported", "predicted_confidence": 0.88, "gold_status": "supported"}
+{"predicted_status": "partially_supported", "predicted_confidence": 0.66, "gold_status": "unsupported"}
+{"predicted_status": "unsupported", "predicted_confidence": 0.72, "gold_status": "unsupported"}
+{"predicted_status": "supported", "predicted_confidence": 0.91, "gold_status": "unsupported"}
+{"predicted_status": "insufficient_evidence", "predicted_confidence": 0.55, "gold_status": "insufficient_evidence"}
+{"predicted_status": "unsupported", "predicted_confidence": 0.35, "gold_status": "unsupported"}
+{"predicted_status": "partially_supported", "predicted_confidence": 0.61, "gold_status": "partially_supported"}

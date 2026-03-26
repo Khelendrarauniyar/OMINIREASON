@@ -1,0 +1,15 @@
+{
+  "question": "What causes evaporation at the liquid surface?",
+  "evidence": [
+    {
+      "id": "E1",
+      "text": "Evaporation happens when molecules at a liquid surface gain enough energy to escape into vapor.",
+      "source": "ScienceQA"
+    },
+    {
+      "id": "E2",
+      "text": "Wind can increase evaporation by removing humid air near the liquid surface.",
+      "source": "ScienceQA"
+    }
+  ]
+}
